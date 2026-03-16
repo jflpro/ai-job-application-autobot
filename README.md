@@ -2,7 +2,7 @@
 
 This project is a custom-built **AI Automation Engine** designed to streamline my job search in Berlin. It monitors job alerts, analyzes fit, and prepares tailored application materials (CV & Cover Letter) automatically.
 
-![Workflow Preview](./ai-workflow-preview.png)
+![Workflow Preview](./ai-job-application-autobot.png)
 
 ## 🎯 How it works
 1. **Trigger (Job Alerts)**: Monitors incoming emails from LinkedIn and StepStone via IMAP.
