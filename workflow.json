@@ -1,0 +1,96 @@
+{
+  "name": "AI Job Application Auto-Pilot",
+  "nodes": [
+    {
+      "parameters": {
+        "options": { "trackLastMessageId": true }
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "id": "imap-trigger",
+      "name": "Email Trigger (IMAP)"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-lite",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Du bist ein ATS-Experte für Kandidatenvorauswahl. Analysiere die Kompatibilität zwischen meinem CV und der Offre: {{ $json.textPlain }}. Antworte NUR in validem JSON."
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [208, 0],
+      "id": "agent-trieur",
+      "name": "AGENT 1 — Trieur"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.match }}",
+              "rightValue": "true",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [560, 0],
+      "id": "if-node",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-lite",
+          "mode": "list"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Du bist ein professioneller Bewerbungsschreiber. Erstelle ein CV und ein Motivationsschreiben basierend auf den Anforderungen der Offre. Antworte in Markdown innerhalb eines JSON."
+            }
+          ]
+        },
+        "jsonOutput": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [768, -96],
+      "id": "agent-redacteur",
+      "name": "Agent 2 - Rédacteur"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://your-pdf-service-api/generate",
+        "sendBody": true,
+        "specifyBody": "={\n  \"cv_markdown\": \"{{ $json.cv_adapte }}\",\n  \"lettre_markdown\": \"{{ $json.lettre_motivation }}\"\n}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [1152, -96],
+      "id": "http-pdf",
+      "name": "HTTP - Generate PDFs"
+    }
+  ],
+  "connections": {
+    "Email Trigger (IMAP)": { "main": [[{ "node": "AGENT 1 — Trieur", "type": "main", "index": 0 }]] },
+    "AGENT 1 — Trieur": { "main": [[{ "node": "If", "type": "main", "index": 0 }]] },
+    "If": { "main": [[{ "node": "Agent 2 - Rédacteur", "type": "main", "index": 0 }]] },
+    "Agent 2 - Rédacteur": { "main": [[{ "node": "HTTP - Generate PDFs", "type": "main", "index": 0 }]] }
+  }
+}
